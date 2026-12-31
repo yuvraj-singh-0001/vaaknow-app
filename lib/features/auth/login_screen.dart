@@ -223,7 +223,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     final screen = MediaQuery.sizeOf(context);
     final topPad = MediaQuery.paddingOf(context).top;
     final bottomPad = MediaQuery.paddingOf(context).bottom;
-    final bannerHeight = (screen.height * 0.34).clamp(225.0, 315.0) + topPad;
+    final bannerHeight = (screen.height * 0.34).clamp(240.0, 325.0) + topPad;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -255,7 +255,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                     ),
                   ),
                   child: Padding(
-                    padding: EdgeInsets.only(top: topPad),
+                    padding: EdgeInsets.fromLTRB(6, topPad + 6, 6, 10),
                     child: AnimatedBuilder(
                       animation: _floatCtrl,
                       builder: (context, child) {
@@ -267,7 +267,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                       },
                       child: Image.asset(
                         'assets/images/login_students_banner.jpg',
-                        fit: BoxFit.cover,
+                        fit: BoxFit.contain,
                         alignment: Alignment.bottomCenter,
                       ),
                     ),

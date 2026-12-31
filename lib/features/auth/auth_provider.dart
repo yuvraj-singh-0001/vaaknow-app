@@ -3,6 +3,7 @@ import '../../core/network/api_client.dart';
 import '../../core/network/socket_service.dart';
 import '../../core/storage/secure_store.dart';
 import 'auth_models.dart';
+import 'auth_success_overlay.dart';
 
 enum AuthStatus { initializing, authenticated, unauthenticated, suspended }
 
@@ -11,12 +12,14 @@ class AuthState {
   final AppUser? user;
   final String? token;
   final String? suspendedUntil;
+  final AuthSuccessEvent? successEvent;
 
   const AuthState({
     this.status = AuthStatus.initializing,
     this.user,
     this.token,
     this.suspendedUntil,
+    this.successEvent,
   });
 
   AuthState copyWith({
@@ -24,12 +27,16 @@ class AuthState {
     AppUser? user,
     String? token,
     String? suspendedUntil,
+    AuthSuccessEvent? successEvent,
+    bool clearSuccessEvent = false,
   }) {
     return AuthState(
       status: status ?? this.status,
       user: user ?? this.user,
       token: token ?? this.token,
       suspendedUntil: suspendedUntil ?? this.suspendedUntil,
+      successEvent:
+          clearSuccessEvent ? null : (successEvent ?? this.successEvent),
     );
   }
 }
@@ -89,7 +96,16 @@ class AuthNotifier extends Notifier<AuthState> {
 
       await SecureStore.saveSession(token, user.toJson());
       SocketService.instance.connect(token: token, userId: user.id);
-      state = AuthState(status: AuthStatus.authenticated, user: user, token: token);
+      state = AuthState(
+        status: AuthStatus.authenticated,
+        user: user,
+        token: token,
+        successEvent: AuthSuccessEvent(
+          kind: AuthSuccessKind.login,
+          firstName: user.firstName,
+          id: DateTime.now().millisecondsSinceEpoch,
+        ),
+      );
       return null;
     } catch (e) {
       return ApiClient.extractError(e, fallback: 'Login failed. Please check credentials.');
@@ -125,7 +141,16 @@ class AuthNotifier extends Notifier<AuthState> {
 
       await SecureStore.saveSession(token, user.toJson());
       SocketService.instance.connect(token: token, userId: user.id);
-      state = AuthState(status: AuthStatus.authenticated, user: user, token: token);
+      state = AuthState(
+        status: AuthStatus.authenticated,
+        user: user,
+        token: token,
+        successEvent: AuthSuccessEvent(
+          kind: AuthSuccessKind.signup,
+          firstName: user.firstName,
+          id: DateTime.now().millisecondsSinceEpoch,
+        ),
+      );
       return null;
     } catch (e) {
       return ApiClient.extractError(e, fallback: 'Signup failed. Please try again.');
@@ -135,6 +160,12 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<void> updateUser(AppUser updated) async {
     await SecureStore.saveUser(updated.toJson());
     state = state.copyWith(user: updated);
+  }
+
+  void clearSuccessEvent() {
+    if (state.successEvent != null) {
+      state = state.copyWith(clearSuccessEvent: true);
+    }
   }
 
   Future<void> logout() async {
