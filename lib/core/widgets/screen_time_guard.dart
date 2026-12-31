@@ -167,29 +167,51 @@ class _ScreenTimeGuardState extends State<ScreenTimeGuard> with WidgetsBindingOb
           )
         else
           Positioned(
-            right: 12,
-            top: MediaQuery.of(context).padding.top + 8,
+            left: 0,
+            right: 0,
+            top: MediaQuery.of(context).padding.top + 14,
             child: IgnorePointer(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: (remaining <= 60 ? AppColors.danger : Colors.black).withValues(alpha: 0.65),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.schedule_rounded,
-                      size: 11,
-                      color: remaining <= 60 ? Colors.white : Colors.white70,
+              child: Center(
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: (remaining <= 60
+                              ? AppColors.danger
+                              : const Color(0xFF1A2F4F))
+                          .withValues(alpha: 0.82),
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.14),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 3),
-                    Text(
-                      FormatUtils.formatTimer(remaining),
-                      style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.schedule_rounded,
+                          size: 12,
+                          color: remaining <= 60 ? Colors.white : Colors.white70,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          FormatUtils.formatTimer(remaining),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                            decoration: TextDecoration.none,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),

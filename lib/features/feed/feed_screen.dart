@@ -160,7 +160,36 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Image.asset('assets/images/vaaknowlogo.png', height: 34),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset('assets/images/app_icon.png', height: 30, width: 30),
+            const SizedBox(width: 8),
+            RichText(
+              text: TextSpan(
+                style: const TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.6,
+                ),
+                children: [
+                  TextSpan(
+                    text: 'Vaak',
+                    style: TextStyle(
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.white
+                          : const Color(0xFF1A2F4F),
+                    ),
+                  ),
+                  const TextSpan(
+                    text: 'now.',
+                    style: TextStyle(color: Color(0xFFF59E0B)),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
         actions: [
           IconButton(
             onPressed: () async {

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -62,6 +63,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
   final PageController _pageCtrl = PageController();
   late final AnimationController _floatCtrl;
+  Timer? _autoSlideTimer;
+  bool _userDragging = false;
   int _currentIndex = 0;
   bool _buttonPressed = false;
 
@@ -72,6 +75,20 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       vsync: this,
       duration: const Duration(milliseconds: 3400),
     )..repeat(reverse: true);
+    _startAutoSlide();
+  }
+
+  void _startAutoSlide() {
+    _autoSlideTimer?.cancel();
+    _autoSlideTimer = Timer.periodic(const Duration(milliseconds: 3200), (_) {
+      if (!mounted || _userDragging || !_pageCtrl.hasClients) return;
+      final next = (_currentIndex + 1) % _slides.length;
+      _pageCtrl.animateToPage(
+        next,
+        duration: const Duration(milliseconds: 520),
+        curve: Curves.easeInOutCubic,
+      );
+    });
   }
 
   @override
@@ -85,6 +102,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
   @override
   void dispose() {
+    _autoSlideTimer?.cancel();
     _pageCtrl.dispose();
     _floatCtrl.dispose();
     super.dispose();
@@ -393,9 +411,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           onTap: () {
             _pageCtrl.animateToPage(
               i,
-              duration: const Duration(milliseconds: 360),
+              duration: const Duration(milliseconds: 380),
               curve: Curves.easeOutCubic,
             );
+            _startAutoSlide();
           },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
@@ -490,7 +509,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   @override
   Widget build(BuildContext context) {
     final screen = MediaQuery.sizeOf(context);
-    final artSize = (screen.width * 0.90).clamp(260.0, 390.0);
+    final artSize = math
+        .min(screen.width * 0.88, screen.height * 0.44)
+        .clamp(220.0, 390.0);
     final isCompact = screen.height < 720;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -521,15 +542,28 @@ class _OnboardingScreenState extends State<OnboardingScreen>
               children: [
                 _buildHeaderLogo(),
 
-                // Swipeable illustration + headline + subtitle
+                // Auto-sliding & swipeable illustration + headline + subtitle
                 Expanded(
-                  child: PageView.builder(
-                    controller: _pageCtrl,
-                    physics: const BouncingScrollPhysics(),
-                    itemCount: _slides.length,
-                    onPageChanged: (index) {
-                      setState(() => _currentIndex = index);
+                  child: Listener(
+                    onPointerDown: (_) {
+                      _userDragging = true;
+                      _autoSlideTimer?.cancel();
                     },
+                    onPointerUp: (_) {
+                      _userDragging = false;
+                      _startAutoSlide();
+                    },
+                    onPointerCancel: (_) {
+                      _userDragging = false;
+                      _startAutoSlide();
+                    },
+                    child: PageView.builder(
+                      controller: _pageCtrl,
+                      physics: const BouncingScrollPhysics(),
+                      itemCount: _slides.length,
+                      onPageChanged: (index) {
+                        setState(() => _currentIndex = index);
+                      },
                     itemBuilder: (context, index) {
                       final slide = _slides[index];
                       return Column(
@@ -580,6 +614,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                         ],
                       );
                     },
+                    ),
                   ),
                 ),
 

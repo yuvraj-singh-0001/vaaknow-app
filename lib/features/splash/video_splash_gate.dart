@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 
-/// Plays the Vaaknow intro animation seamlessly full-screen on app launch
-/// (zero controls, zero flicker, matched midnight #020812 background),
-/// then rapidly reveals [child] with a smooth circular expansion bursting
-/// from the bottom-right corner with a subtle cyan→amber edge glow.
+/// Plays the Vaaknow intro animation seamlessly edge-to-edge on app launch
+/// (zero controls, zero outer borders or colored bars, zero flicker),
+/// then cleanly reveals [child] with a fast circular expansion from the
+/// bottom-right corner.
 class VideoSplashGate extends StatefulWidget {
   final Widget child;
   final bool isAppReady;
@@ -228,18 +228,28 @@ class _VideoSplashGateState extends State<VideoSplashGate>
 
     return ColoredBox(
       color: _splashBg,
-      child: IgnorePointer(
-        child: hasValidSize
-            ? FittedBox(
-                fit: BoxFit.cover,
-                alignment: Alignment.center,
-                child: SizedBox(
-                  width: size.width,
-                  height: size.height,
-                  child: VideoPlayer(ctrl),
-                ),
-              )
-            : SizedBox.expand(child: VideoPlayer(ctrl)),
+      child: SizedBox.expand(
+        child: ClipRect(
+          child: IgnorePointer(
+            // Slight 1.025 overbleed removes any 1px black edge/letterbox line
+            // caused by video encoder padding or fractional DPR scaling on phones.
+            child: Transform.scale(
+              scale: 1.025,
+              alignment: Alignment.center,
+              child: hasValidSize
+                  ? FittedBox(
+                      fit: BoxFit.cover,
+                      alignment: Alignment.center,
+                      child: SizedBox(
+                        width: size.width,
+                        height: size.height,
+                        child: VideoPlayer(ctrl),
+                      ),
+                    )
+                  : SizedBox.expand(child: VideoPlayer(ctrl)),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -268,32 +278,21 @@ class _VideoSplashGateState extends State<VideoSplashGate>
         return Stack(
           fit: StackFit.expand,
           children: [
-            // Base layer: seamless intro video (gently zooms out as next page sweeps in)
+            // Base layer: seamless edge-to-edge intro video (gently zooms as next page sweeps in)
             Transform.scale(
-              scale: 1.0 + (0.05 * t),
+              scale: 1.0 + (0.04 * t),
               child: videoLayer,
             ),
 
             // Same tree slot during warm-up (radius=0, invisible) and corner reveal
-            // so FeedScreen / LoginScreen mounts ONCE and animates at 60/120fps.
+            // so OnboardingScreen mounts ONCE and expands cleanly at 60/120fps
+            // with zero outer colored rings or border artifacts.
             if (_mountChildBehind && widget.isAppReady)
               IgnorePointer(
                 ignoring: !isRevealing,
                 child: ClipPath(
                   clipper: _CornerCircularRevealClipper(progress: t),
-                  child: Transform.scale(
-                    scale: 0.965 + (0.035 * t),
-                    alignment: Alignment.center,
-                    child: child,
-                  ),
-                ),
-              ),
-
-            // Matching Vaaknow cyan→amber glowing ring along the expanding edge
-            if (isRevealing)
-              IgnorePointer(
-                child: CustomPaint(
-                  painter: _RevealGlowRingPainter(progress: t),
+                  child: child,
                 ),
               ),
           ],
@@ -322,50 +321,5 @@ class _CornerCircularRevealClipper extends CustomClipper<Path> {
   @override
   bool shouldReclip(covariant _CornerCircularRevealClipper oldClipper) {
     return oldClipper.progress != progress;
-  }
-}
-
-class _RevealGlowRingPainter extends CustomPainter {
-  final double progress;
-  const _RevealGlowRingPainter({required this.progress});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (progress <= 0.01 || progress >= 0.98) return;
-
-    final origin = Offset(size.width, size.height);
-    final maxRadius =
-        math.sqrt(size.width * size.width + size.height * size.height) * 1.05;
-    final radius = maxRadius * progress;
-
-    final opacity = (1.0 - ((progress - 0.65).clamp(0.0, 0.35) / 0.35))
-        .clamp(0.0, 1.0);
-
-    final rect = Rect.fromCircle(center: origin, radius: radius);
-    final glowPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 10.0 * (1.0 - progress * 0.4)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10)
-      ..shader = LinearGradient(
-        begin: Alignment.topRight,
-        end: Alignment.bottomLeft,
-        colors: [
-          const Color(0xFF1DA1F2).withValues(alpha: 0.75 * opacity),
-          const Color(0xFFF59E0B).withValues(alpha: 0.65 * opacity),
-        ],
-      ).createShader(rect);
-
-    final crispEdgePaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0
-      ..color = Colors.white.withValues(alpha: 0.55 * opacity);
-
-    canvas.drawCircle(origin, radius, glowPaint);
-    canvas.drawCircle(origin, radius, crispEdgePaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _RevealGlowRingPainter oldDelegate) {
-    return oldDelegate.progress != progress;
   }
 }
