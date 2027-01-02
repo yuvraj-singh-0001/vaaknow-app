@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/network/api_client.dart';
 import '../../core/network/socket_service.dart';
 import '../../core/storage/secure_store.dart';
+import '../games/games_storage.dart';
 import 'auth_models.dart';
 import 'auth_success_overlay.dart';
 
@@ -170,6 +171,7 @@ class AuthNotifier extends Notifier<AuthState> {
 
   Future<void> logout() async {
     SocketService.instance.disconnect();
+    GamesStorage.resetCache();
     await SecureStore.clearSession();
     state = const AuthState(status: AuthStatus.unauthenticated);
   }

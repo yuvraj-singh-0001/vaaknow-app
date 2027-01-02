@@ -8,6 +8,7 @@ import '../../core/widgets/vaaknow_avatar.dart';
 import '../../core/widgets/verified_badge.dart';
 import '../auth/auth_models.dart';
 import '../auth/auth_provider.dart';
+import '../games/games_hub_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../profile/profile_screen.dart';
 import '../stories/stories_strip.dart';
@@ -356,6 +357,20 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                 ],
               ),
               actions: [
+                IconButton(
+                  tooltip: 'Games',
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const GamesHubScreen(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(
+                    Icons.sports_esports_outlined,
+                    color: Color(0xFF1877F2),
+                  ),
+                ),
                 IconButton(
                   tooltip: 'Notifications',
                   onPressed: () async {
