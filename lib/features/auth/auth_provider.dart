@@ -175,6 +175,27 @@ class AuthNotifier extends Notifier<AuthState> {
     await SecureStore.clearSession();
     state = const AuthState(status: AuthStatus.unauthenticated);
   }
+
+  /// Permanently deletes the signed-in user's account and all associated data.
+  /// Returns null on success, or a user-facing error message on failure.
+  Future<String?> deleteAccount(String password) async {
+    try {
+      await ApiClient.dio.delete(
+        '/auth/account',
+        data: {'password': password},
+      );
+      SocketService.instance.disconnect();
+      GamesStorage.resetCache();
+      await SecureStore.clearSession();
+      state = const AuthState(status: AuthStatus.unauthenticated);
+      return null;
+    } catch (e) {
+      return ApiClient.extractError(
+        e,
+        fallback: 'Could not delete account. Please check your password.',
+      );
+    }
+  }
 }
 
 final authProvider = NotifierProvider<AuthNotifier, AuthState>(AuthNotifier.new);

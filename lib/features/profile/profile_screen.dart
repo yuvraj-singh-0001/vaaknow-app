@@ -298,6 +298,116 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     if (ok == true) ref.read(authProvider.notifier).logout();
   }
 
+  Future<void> _confirmDeleteAccount(AppUser user) async {
+    final pwdCtrl = TextEditingController();
+    bool obscure = true;
+    bool deleting = false;
+    String? errText;
+
+    final deleted = await showDialog<bool>(
+      context: context,
+      barrierDismissible: !deleting,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Row(
+            children: [
+              Icon(Icons.delete_forever_rounded, color: AppColors.danger),
+              SizedBox(width: 8),
+              Expanded(child: Text('Delete Account?')),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'This will permanently delete ${user.fullName}, all Chirps, Reels, Stories, messages, Mitra connections, uploaded media, and game progress. This cannot be undone.',
+                  style: const TextStyle(fontSize: 13.5, height: 1.45),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: pwdCtrl,
+                  obscureText: obscure,
+                  enabled: !deleting,
+                  decoration: InputDecoration(
+                    labelText: 'Confirm Password',
+                    prefixIcon: const Icon(Icons.lock_outline_rounded),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        obscure
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                      ),
+                      onPressed: () => setModalState(() => obscure = !obscure),
+                    ),
+                    errorText: errText,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: deleting ? null : () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+              onPressed: deleting
+                  ? null
+                  : () async {
+                      final pwd = pwdCtrl.text;
+                      if (pwd.isEmpty) {
+                        setModalState(
+                          () => errText = 'Please enter your password.',
+                        );
+                        return;
+                      }
+                      setModalState(() {
+                        deleting = true;
+                        errText = null;
+                      });
+                      final err = await ref
+                          .read(authProvider.notifier)
+                          .deleteAccount(pwd);
+                      if (!ctx.mounted) return;
+                      if (err != null) {
+                        setModalState(() {
+                          deleting = false;
+                          errText = err;
+                        });
+                      } else {
+                        Navigator.pop(ctx, true);
+                      }
+                    },
+              child: deleting
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text('Delete Permanently'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    pwdCtrl.dispose();
+    if (deleted == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Your account has been permanently deleted.'),
+        ),
+      );
+    }
+  }
+
   void _openPhotoViewer(String imageUrl) {
     showDialog<void>(
       context: context,
@@ -502,46 +612,122 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget _buildAboutSection(AppUser user, bool isDark) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 24),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Theme.of(context).dividerColor, width: 0.8),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Theme.of(context).cardColor,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Theme.of(context).dividerColor, width: 0.8),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Profile Details',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Profile Details',
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                    ),
+                    if (_isSelf)
+                      TextButton.icon(
+                        onPressed: _editDetails,
+                        icon: const Icon(Icons.edit_rounded, size: 16),
+                        label: const Text('Edit'),
+                      ),
+                  ],
                 ),
-                if (_isSelf)
-                  TextButton.icon(
-                    onPressed: _editDetails,
-                    icon: const Icon(Icons.edit_rounded, size: 16),
-                    label: const Text('Edit'),
+                const Divider(height: 16),
+                _aboutRow(Icons.edit_note_rounded, 'Bio', user.bio, isDark),
+                _aboutRow(Icons.work_outline_rounded, 'Workplace / School', user.workplace, isDark),
+                _aboutRow(Icons.school_outlined, 'Education', user.education, isDark),
+                _aboutRow(Icons.location_on_outlined, 'Current City', user.location, isDark),
+                _aboutRow(Icons.home_outlined, 'Hometown', user.hometown, isDark),
+                if (user.gender.isNotEmpty)
+                  _aboutRow(
+                    Icons.person_outline_rounded,
+                    'Gender',
+                    '${user.gender[0].toUpperCase()}${user.gender.substring(1)}',
+                    isDark,
                   ),
               ],
             ),
-            const Divider(height: 16),
-            _aboutRow(Icons.edit_note_rounded, 'Bio', user.bio, isDark),
-            _aboutRow(Icons.work_outline_rounded, 'Workplace / School', user.workplace, isDark),
-            _aboutRow(Icons.school_outlined, 'Education', user.education, isDark),
-            _aboutRow(Icons.location_on_outlined, 'Current City', user.location, isDark),
-            _aboutRow(Icons.home_outlined, 'Hometown', user.hometown, isDark),
-            if (user.gender.isNotEmpty)
-              _aboutRow(
-                Icons.person_outline_rounded,
-                'Gender',
-                '${user.gender[0].toUpperCase()}${user.gender.substring(1)}',
-                isDark,
+          ),
+          if (_isSelf) ...[
+            const SizedBox(height: 14),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? const Color(0xFF2B1416)
+                    : const Color(0xFFFEF2F2),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: isDark
+                      ? const Color(0xFF7F1D1D)
+                      : const Color(0xFFFECACA),
+                  width: 1,
+                ),
               ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.shield_outlined,
+                        color: AppColors.danger,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Account & Data',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: isDark
+                              ? const Color(0xFFFCA5A5)
+                              : const Color(0xFF991B1B),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Permanently delete your account, Chirps, Reels, Stories, chats, media, and game progress.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.4,
+                      color: isDark
+                          ? const Color(0xFFFECACA)
+                          : const Color(0xFF7F1D1D),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => _confirmDeleteAccount(user),
+                    icon: const Icon(Icons.delete_forever_rounded, size: 19),
+                    label: const Text(
+                      'Delete Account',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.danger,
+                      side: const BorderSide(color: AppColors.danger),
+                      minimumSize: const Size.fromHeight(46),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
-        ),
+        ],
       ),
     );
   }

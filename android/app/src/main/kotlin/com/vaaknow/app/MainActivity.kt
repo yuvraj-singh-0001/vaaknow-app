@@ -1,4 +1,4 @@
-package com.vaaknow.vaaknow_app
+package com.vaaknow.app
 
 import io.flutter.embedding.android.FlutterActivity
 
