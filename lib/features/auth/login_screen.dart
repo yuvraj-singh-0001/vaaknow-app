@@ -181,9 +181,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       floatingLabelBehavior:
           label != null ? FloatingLabelBehavior.always : FloatingLabelBehavior.never,
       labelStyle: const TextStyle(
-        color: _subtext,
+        color: _navy,
         fontSize: 13.5,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w700,
       ),
       hintStyle: const TextStyle(
         color: Color(0xFF8B9AAF),
@@ -379,8 +379,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                     fontWeight: FontWeight.w500,
                                   ),
                                   decoration: _inputDecoration(
-                                    label: null,
-                                    hint: 'Mobile Number or Email',
+                                    label: 'Mobile Number or Email',
+                                    hint: 'Enter mobile number or email',
                                     prefixIcon: Icons.mark_email_read_outlined,
                                   ),
                                   validator: (v) =>
@@ -388,7 +388,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                           ? 'Enter mobile number or email'
                                           : null,
                                 ),
-                                const SizedBox(height: 16),
+                                const SizedBox(height: 18),
 
                                 TextFormField(
                                   controller: _passwordCtrl,

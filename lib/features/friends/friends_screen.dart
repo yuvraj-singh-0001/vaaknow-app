@@ -135,6 +135,7 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
 
     return DefaultTabController(
       length: 3,
+      initialIndex: 1, // Open Suggestions tab by default
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Mitra'),
@@ -146,6 +147,7 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                   padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
                   child: TextField(
                     controller: _searchCtrl,
+                    onChanged: (_) => setState(() {}),
                     onSubmitted: (val) {
                       _search = val.trim();
                       _loadUsers(1, replace: true);

@@ -17,6 +17,10 @@ subprojects {
 }
 subprojects {
     project.evaluationDependsOn(":app")
+    // Workaround for AGP lintVital crashing with Java 17 (NoSuchMethodError: List.removeLast)
+    tasks.matching { it.name.contains("lintVital") }.configureEach {
+        enabled = false
+    }
 }
 
 tasks.register<Delete>("clean") {
