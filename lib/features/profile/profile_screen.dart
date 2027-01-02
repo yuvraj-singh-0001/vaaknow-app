@@ -8,6 +8,8 @@ import '../../core/network/media_uploader.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/theme_provider.dart';
 import '../../core/utils/format_utils.dart';
+import '../../core/widgets/delete_account_sheet.dart';
+import '../../core/widgets/report_sheet.dart';
 import '../../core/widgets/vaaknow_avatar.dart';
 import '../../core/widgets/verified_badge.dart';
 import '../auth/auth_models.dart';
@@ -299,107 +301,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   Future<void> _confirmDeleteAccount(AppUser user) async {
-    final pwdCtrl = TextEditingController();
-    bool obscure = true;
-    bool deleting = false;
-    String? errText;
-
-    final deleted = await showDialog<bool>(
-      context: context,
-      barrierDismissible: !deleting,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Row(
-            children: [
-              Icon(Icons.delete_forever_rounded, color: AppColors.danger),
-              SizedBox(width: 8),
-              Expanded(child: Text('Delete Account?')),
-            ],
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'This will permanently delete ${user.fullName}, all Chirps, Reels, Stories, messages, Mitra connections, uploaded media, and game progress. This cannot be undone.',
-                  style: const TextStyle(fontSize: 13.5, height: 1.45),
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: pwdCtrl,
-                  obscureText: obscure,
-                  enabled: !deleting,
-                  decoration: InputDecoration(
-                    labelText: 'Confirm Password',
-                    prefixIcon: const Icon(Icons.lock_outline_rounded),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        obscure
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
-                      ),
-                      onPressed: () => setModalState(() => obscure = !obscure),
-                    ),
-                    errorText: errText,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: deleting ? null : () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-              onPressed: deleting
-                  ? null
-                  : () async {
-                      final pwd = pwdCtrl.text;
-                      if (pwd.isEmpty) {
-                        setModalState(
-                          () => errText = 'Please enter your password.',
-                        );
-                        return;
-                      }
-                      setModalState(() {
-                        deleting = true;
-                        errText = null;
-                      });
-                      final err = await ref
-                          .read(authProvider.notifier)
-                          .deleteAccount(pwd);
-                      if (!ctx.mounted) return;
-                      if (err != null) {
-                        setModalState(() {
-                          deleting = false;
-                          errText = err;
-                        });
-                      } else {
-                        Navigator.pop(ctx, true);
-                      }
-                    },
-              child: deleting
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Text('Delete Permanently'),
-            ),
-          ],
-        ),
-      ),
+    final deleted = await DeleteAccountSheet.show(
+      context,
+      fullName: user.fullName,
+      onConfirmDelete: (password) =>
+          ref.read(authProvider.notifier).deleteAccount(password),
     );
-
-    pwdCtrl.dispose();
-    if (deleted == true && mounted) {
+    if (deleted && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Your account has been permanently deleted.'),
@@ -1083,6 +991,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                         onTap: () => _confirmLogout(user),
                                       ),
                                     ],
+                                  )
+                                else
+                                  _coverActionBtn(
+                                    icon: Icons.flag_outlined,
+                                    tooltip: 'Report User',
+                                    iconColor: const Color(0xFFFFD1D1),
+                                    onTap: () => ReportSheet.show(
+                                      context,
+                                      targetType: 'user',
+                                      targetId: user.id,
+                                      title: 'Report ${user.firstName}',
+                                    ),
                                   ),
                               ],
                             ),
