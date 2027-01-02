@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/format_utils.dart';
+import '../../core/widgets/report_sheet.dart';
 import '../../core/widgets/vaaknow_avatar.dart';
 import '../../core/widgets/verified_badge.dart';
 import '../auth/auth_models.dart';
@@ -163,17 +164,52 @@ class PostCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (_isOwner)
-                  PopupMenuButton<String>(
-                    onSelected: (value) {
-                      if (value == 'edit') _editPost(context);
-                      if (value == 'delete') _deletePost(context);
-                    },
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(value: 'edit', child: Text('Edit Chirp')),
-                      PopupMenuItem(value: 'delete', child: Text('Delete Chirp', style: TextStyle(color: AppColors.danger))),
-                    ],
-                  ),
+                PopupMenuButton<String>(
+                  onSelected: (value) {
+                    if (value == 'edit') _editPost(context);
+                    if (value == 'delete') _deletePost(context);
+                    if (value == 'report_post') {
+                      ReportSheet.show(
+                        context,
+                        targetType: 'post',
+                        targetId: post.id,
+                        title: 'Report Chirp',
+                      );
+                    }
+                    if (value == 'report_user') {
+                      ReportSheet.show(
+                        context,
+                        targetType: 'user',
+                        targetId: post.user.id,
+                        title: 'Report ${post.user.firstName}',
+                      );
+                    }
+                  },
+                  itemBuilder: (_) => _isOwner
+                      ? const [
+                          PopupMenuItem(value: 'edit', child: Text('Edit Chirp')),
+                          PopupMenuItem(
+                            value: 'delete',
+                            child: Text(
+                              'Delete Chirp',
+                              style: TextStyle(color: AppColors.danger),
+                            ),
+                          ),
+                        ]
+                      : [
+                          const PopupMenuItem(
+                            value: 'report_post',
+                            child: Text('Report Chirp'),
+                          ),
+                          PopupMenuItem(
+                            value: 'report_user',
+                            child: Text(
+                              'Report ${post.user.firstName}',
+                              style: const TextStyle(color: AppColors.danger),
+                            ),
+                          ),
+                        ],
+                ),
               ],
             ),
           ),

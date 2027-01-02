@@ -46,3 +46,9 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Play Store signing secrets & exported store assets
+android/key.properties
+*.jks
+*.keystore
+/playstore_assets/

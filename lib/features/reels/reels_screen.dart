@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:video_player/video_player.dart';
 import '../../core/network/api_client.dart';
 import '../../core/utils/format_utils.dart';
+import '../../core/widgets/report_sheet.dart';
 import '../../core/widgets/vaaknow_avatar.dart';
 import '../../core/widgets/verified_badge.dart';
 import '../auth/auth_provider.dart';
@@ -380,6 +381,18 @@ class _ReelItemViewState extends State<_ReelItemView> {
                   color: Colors.white70,
                   label: FormatUtils.formatCount(reel.viewsCount),
                   onTap: null,
+                ),
+                const SizedBox(height: 18),
+                _actionBtn(
+                  icon: Icons.flag_outlined,
+                  color: Colors.white70,
+                  label: 'Report',
+                  onTap: () => ReportSheet.show(
+                    context,
+                    targetType: 'reel',
+                    targetId: reel.id,
+                    title: 'Report Reel',
+                  ),
                 ),
               ],
             ),
